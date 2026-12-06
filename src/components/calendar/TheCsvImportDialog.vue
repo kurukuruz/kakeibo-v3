@@ -1,8 +1,12 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import Button from 'primevue/button';
 import Dialog from 'primevue/dialog';
-import FileUpload from 'primevue/fileupload';
+import FileUpload, { type FileUploadSelectEvent } from 'primevue/fileupload';
+import DataTable from 'primevue/datatable';
+import Column from 'primevue/column';
+import parseEntryCsv, { type ICsvEntryRow } from '../../commons/entry-csv-parser';
+import TheCategorySelector from '../form/TheCategorySelector.vue';
 
 interface IProps {
   display: boolean;
@@ -22,6 +26,21 @@ const innerDisplay = computed({
   },
 });
 
+const rows = ref<ICsvEntryRow[]>([]);
+const errorMessage = ref('');
+const handleFileSelect = async (event: FileUploadSelectEvent) => {
+  rows.value = [];
+  errorMessage.value = '';
+  const file = event.files?.[0];
+  if (!file) return;
+
+  try {
+    rows.value = parseEntryCsv(await file.text());
+    if (rows.value.length === 0) errorMessage.value = 'CSVにデータ行がありません。';
+  } catch (error) {
+    errorMessage.value = error instanceof Error ? error.message : 'CSVを読み込めませんでした。';
+  }
+};
 </script>
 
 <template>
@@ -40,7 +59,47 @@ const innerDisplay = computed({
         choose-icon="pi pi-file-import"
         :show-upload-button="false"
         :show-cancel-button="false"
+        @select="handleFileSelect"
       />
+      <p
+        v-if="errorMessage"
+        class="text-red-500"
+        role="alert"
+      >
+        {{ errorMessage }}
+      </p>
+      <DataTable
+        v-if="rows.length > 0"
+        :value="rows"
+        size="small"
+        striped-rows
+      >
+        <Column
+          field="date"
+          header="日付"
+        />
+        <Column
+          field="categoryId"
+          header="費目"
+          class="w-48 min-w-48"
+        >
+          <template #body="{ data }">
+            <TheCategorySelector
+              v-model="data.categoryId"
+              division="payout"
+              class="w-full"
+            />
+          </template>
+        </Column>
+        <Column
+          field="detail"
+          header="詳細"
+        />
+        <Column
+          field="amount"
+          header="金額"
+        />
+      </DataTable>
     </div>
     <template #footer>
       <Button
