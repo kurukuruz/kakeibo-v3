@@ -6,6 +6,9 @@ import FileUpload, { type FileUploadSelectEvent } from 'primevue/fileupload';
 import DataTable from 'primevue/datatable';
 import Column from 'primevue/column';
 import parseEntryCsv, { type ICsvEntryRow } from '../../commons/entry-csv-parser';
+import { registerEntry } from '../../dba/entries';
+import { useBookListStore } from '../../stores/book-list';
+import { storeToRefs } from 'pinia';
 import TheCategorySelector from '../form/TheCategorySelector.vue';
 
 interface IProps {
@@ -28,9 +31,16 @@ const innerDisplay = computed({
 
 const rows = ref<ICsvEntryRow[]>([]);
 const errorMessage = ref('');
+const successMessage = ref('');
+const isSaving = ref(false);
+
+const bookListStore = useBookListStore();
+const { activeBookId } = storeToRefs(bookListStore);
+
 const handleFileSelect = async (event: FileUploadSelectEvent) => {
   rows.value = [];
   errorMessage.value = '';
+  successMessage.value = '';
   const file = event.files?.[0];
   if (!file) return;
 
@@ -39,6 +49,48 @@ const handleFileSelect = async (event: FileUploadSelectEvent) => {
     if (rows.value.length === 0) errorMessage.value = 'CSVにデータ行がありません。';
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : 'CSVを読み込めませんでした。';
+  }
+};
+
+const saveEntries = async () => {
+  const bookId = activeBookId.value;
+  if (!bookId) {
+    errorMessage.value = '家計簿が選択されていません。';
+    return;
+  }
+
+  if (rows.value.some((row) => !row.categoryId)) {
+    errorMessage.value = 'すべての行で費目を選択してください。';
+    return;
+  }
+
+  const entries = rows.value.map((row) => ({ ...row }));
+  let registeredCount = 0;
+  isSaving.value = true;
+  errorMessage.value = '';
+  successMessage.value = '';
+
+  try {
+    for (const entry of entries) {
+      await registerEntry(bookId, {
+        date: entry.date,
+        categoryId: entry.categoryId,
+        memo: entry.detail,
+        amount: entry.amount,
+        division: 'payout',
+      });
+      registeredCount += 1;
+    }
+
+    rows.value = [];
+    successMessage.value = `${registeredCount}件登録しました。`;
+  } catch (error) {
+    rows.value = rows.value.slice(registeredCount);
+    errorMessage.value = error instanceof Error
+      ? `${registeredCount}件登録後にエラーが発生しました。残りの行を確認して再度登録してください。(${error.message})`
+      : `${registeredCount}件登録後にエラーが発生しました。残りの行を確認して再度登録してください。`;
+  } finally {
+    isSaving.value = false;
   }
 };
 </script>
@@ -59,6 +111,7 @@ const handleFileSelect = async (event: FileUploadSelectEvent) => {
         choose-icon="pi pi-file-import"
         :show-upload-button="false"
         :show-cancel-button="false"
+        :disabled="isSaving"
         @select="handleFileSelect"
       />
       <p
@@ -67,6 +120,13 @@ const handleFileSelect = async (event: FileUploadSelectEvent) => {
         role="alert"
       >
         {{ errorMessage }}
+      </p>
+      <p
+        v-if="successMessage"
+        class="text-green-600"
+        role="status"
+      >
+        {{ successMessage }}
       </p>
       <DataTable
         v-if="rows.length > 0"
@@ -102,6 +162,13 @@ const handleFileSelect = async (event: FileUploadSelectEvent) => {
       </DataTable>
     </div>
     <template #footer>
+      <Button
+        label="登録"
+        icon="pi pi-cloud-upload"
+        :loading="isSaving"
+        :disabled="rows.length === 0 || isSaving"
+        @click="saveEntries"
+      />
       <Button
         label="閉じる"
         severity="secondary"
