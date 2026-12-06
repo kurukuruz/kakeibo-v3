@@ -103,7 +103,6 @@ const saveEntries = async () => {
     class="sm:-dialog-maximized"
   >
     <div class="flex flex-col gap-2">
-      <p>追加するCSVファイルを選択してください。</p>
       <FileUpload
         mode="basic"
         accept=".csv,text/csv"
@@ -168,11 +167,6 @@ const saveEntries = async () => {
         :loading="isSaving"
         :disabled="rows.length === 0 || isSaving"
         @click="saveEntries"
-      />
-      <Button
-        label="閉じる"
-        severity="secondary"
-        @click="innerDisplay = false"
       />
     </template>
   </Dialog>
