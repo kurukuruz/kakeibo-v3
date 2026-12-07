@@ -3,6 +3,7 @@ import dayjs from 'dayjs';
 import Button from 'primevue/button';
 import { computed, ref, watch } from 'vue';
 import { storeToRefs } from 'pinia';
+import TheCsvImportDialog from './TheCsvImportDialog.vue';
 import { daysOfMonth } from '../../commons/calendar-utils';
 import WeekHeader from './WeekHeader.vue';
 import DayOfMonth from './DayOfMonth.vue';
@@ -80,10 +81,13 @@ const balanceMonth = computed(() => {
   const p = payoutMonth.value ? payoutMonth.value : 0;
   return i - p;
 });
+
+const displayCsvImportDialog = ref(false);
 </script>
 
 <template>
   <TheFormDialog />
+  <TheCsvImportDialog v-model:display="displayCsvImportDialog" />
   <div class="bg-surface-800 grid grid-cols-7 gap-1px p-1px">
     <div class="col-span-7 flex items-center bg-white gap-1 p-1">
       <Button
@@ -163,6 +167,15 @@ const balanceMonth = computed(() => {
       icon="pi pi-plus"
       label="追加"
       @click="showAddEntryDialog"
+    />
+  </div>
+  <div class="my-2">
+    <Button
+      severity="secondary"
+      class="w-full"
+      icon="pi pi-file-import"
+      label="CSVから追加"
+      @click="displayCsvImportDialog = true"
     />
   </div>
 </template>
