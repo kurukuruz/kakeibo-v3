@@ -1,5 +1,13 @@
 import {
-  addDoc, collection, deleteDoc, doc, onSnapshot, query, updateDoc, where, type Unsubscribe,
+  addDoc,
+  collection,
+  deleteDoc,
+  doc,
+  onSnapshot,
+  query,
+  updateDoc,
+  where,
+  type Unsubscribe,
 } from 'firebase/firestore';
 import { IEntry, IEntryDoc } from '../domains/entry';
 import db from '../plugins/use-firestore';
