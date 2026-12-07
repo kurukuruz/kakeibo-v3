@@ -5,6 +5,7 @@ import Dialog from 'primevue/dialog';
 import FileUpload, { type FileUploadSelectEvent } from 'primevue/fileupload';
 import DataTable from 'primevue/datatable';
 import Column from 'primevue/column';
+import InputText from 'primevue/inputtext';
 import parseEntryCsv, { type ICsvEntryRow } from '../../commons/entry-csv-parser';
 import { registerEntry } from '../../dba/entries';
 import { useBookListStore } from '../../stores/book-list';
@@ -153,7 +154,14 @@ const saveEntries = async () => {
         <Column
           field="detail"
           header="詳細"
-        />
+        >
+          <template #body="{ data }">
+            <InputText
+              v-model="data.detail"
+              class="w-full"
+            />
+          </template>
+        </Column>
         <Column
           field="amount"
           header="金額"
