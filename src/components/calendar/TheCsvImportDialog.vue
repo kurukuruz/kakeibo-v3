@@ -5,6 +5,8 @@ import Dialog from 'primevue/dialog';
 import FileUpload, { type FileUploadSelectEvent } from 'primevue/fileupload';
 import DataTable from 'primevue/datatable';
 import Column from 'primevue/column';
+import Checkbox from 'primevue/checkbox';
+import InputText from 'primevue/inputtext';
 import parseEntryCsv, { type ICsvEntryRow } from '../../commons/entry-csv-parser';
 import { registerEntry } from '../../dba/entries';
 import { useBookListStore } from '../../stores/book-list';
@@ -59,12 +61,19 @@ const saveEntries = async () => {
     return;
   }
 
-  if (rows.value.some((row) => !row.categoryId)) {
-    errorMessage.value = 'すべての行で費目を選択してください。';
+  const selectedRows = rows.value.filter((row) => row.selected);
+  if (selectedRows.length === 0) {
+    errorMessage.value = '登録する行を選択してください。';
     return;
   }
 
-  const entries = rows.value.map((row) => ({ ...row }));
+  if (selectedRows.some((row) => !row.categoryId)) {
+    errorMessage.value = '登録するすべての行で費目を選択してください。';
+    return;
+  }
+
+  const entries = selectedRows.map((row) => ({ ...row }));
+  const registeredRows = new Set<ICsvEntryRow>();
   let registeredCount = 0;
   isSaving.value = true;
   errorMessage.value = '';
@@ -79,13 +88,14 @@ const saveEntries = async () => {
         amount: entry.amount,
         division: 'payout',
       });
+      registeredRows.add(selectedRows[registeredCount]);
       registeredCount += 1;
     }
 
-    rows.value = [];
+    rows.value = rows.value.filter((row) => !registeredRows.has(row));
     successMessage.value = `${registeredCount}件登録しました。`;
   } catch (error) {
-    rows.value = rows.value.slice(registeredCount);
+    rows.value = rows.value.filter((row) => !registeredRows.has(row));
     errorMessage.value = error instanceof Error
       ? `${registeredCount}件登録後にエラーが発生しました。残りの行を確認して再度登録してください。(${error.message})`
       : `${registeredCount}件登録後にエラーが発生しました。残りの行を確認して再度登録してください。`;
@@ -134,6 +144,18 @@ const saveEntries = async () => {
         striped-rows
       >
         <Column
+          field="selected"
+          header="登録"
+        >
+          <template #body="{ data }">
+            <Checkbox
+              v-model="data.selected"
+              binary
+              :disabled="isSaving"
+            />
+          </template>
+        </Column>
+        <Column
           field="date"
           header="日付"
         />
@@ -153,7 +175,14 @@ const saveEntries = async () => {
         <Column
           field="detail"
           header="詳細"
-        />
+        >
+          <template #body="{ data }">
+            <InputText
+              v-model="data.detail"
+              class="w-full"
+            />
+          </template>
+        </Column>
         <Column
           field="amount"
           header="金額"

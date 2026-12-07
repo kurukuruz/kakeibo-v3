@@ -3,6 +3,7 @@ import parseEntryCsv from '../../src/commons/entry-csv-parser';
 test('skips the header and parses quoted details and numeric amounts', () => {
   expect(parseEntryCsv('\uFEFFdate,detail,amount\r\n2026-12-01,"coffee, ""large""","1,000"'))
     .toEqual([{
+      selected: true,
       date: '2026-12-01',
       categoryId: '',
       detail: 'coffee, "large"',

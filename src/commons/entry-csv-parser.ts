@@ -1,4 +1,5 @@
 export interface ICsvEntryRow {
+  selected: boolean;
   date: string;
   categoryId: string;
   detail: string;
@@ -91,6 +92,7 @@ const parseEntryCsv = (source: string): ICsvEntryRow[] => {
         throw new SyntaxError(`CSVの${line}行目に必要なカラムがありません。`);
       }
       return {
+        selected: true,
         date: record[0].trim(),
         categoryId: '',
         detail: record[1].trim(),
