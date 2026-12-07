@@ -1,5 +1,11 @@
 import {
-  addDoc, collection, doc, onSnapshot, query, updateDoc, type Unsubscribe,
+  addDoc,
+  collection,
+  doc,
+  onSnapshot,
+  query,
+  updateDoc,
+  type Unsubscribe,
 } from 'firebase/firestore';
 import { ICategory, ICategoryDoc } from '../domains/category';
 import db from '../plugins/use-firestore';

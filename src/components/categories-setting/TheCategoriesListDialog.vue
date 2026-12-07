@@ -5,7 +5,9 @@ import Dialog from 'primevue/dialog';
 import ToggleButton from 'primevue/togglebutton';
 import type { Ref } from 'vue';
 import {
-  computed, ref, watch,
+  computed,
+  ref,
+  watch,
 } from 'vue';
 import type { ICategory, ICategoryDoc } from '../../domains/category';
 import { useBookListStore } from '../../stores/book-list';
